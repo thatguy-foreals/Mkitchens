@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mazhara Kitchen Invoice</title>
+  <style>
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      font-size: 10px;
+      color: #000;
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .header img {
+      width: 100px;
+      height: auto;
+    }
+
+    .header h1 {
+      flex-grow: 1;
+      text-align: center;
+      margin: 0;
+    }
+
+    .customer-invoice-row {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      margin-top: 20px;
+      margin-bottom: 20px;
+    }
+
+    .company-info,
+    .customer-info {
+      flex: 1;
+    }
+
+    .invoice-meta {
+      text-align: right;
+      margin-bottom: 20px;
+    }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    form input {
+      padding: 6px;
+      flex: 1 1 150px;
+    }
+
+    button {
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      border: 1px solid #000;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .totals-row {
+      font-weight: bold;
+      background-color: #f0f0f0;
+    }
+
+    .bank-details {
+      margin-top: 40px;
+      text-align: left;
+    }
+
+    .actions {
+      margin-bottom: 20px;
+    }
+
+    .actions button {
+      margin-right: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <img src="./logo.png" alt="Logo" height="150px" width="250px" />
+    <h1>Mazhara Kitchen Invoice</h1>
+  </div>
+
+  <div class="customer-invoice-row">
+    <div class="company-info">
+      <p><strong>MAZHARA KITCHEN</strong></p>
+      <p>VAT No: 2001345483</p>
+      <p>8 Dan Judson Str, Milton Park, Harare, Zimbabwe</p>
+      <p>Email: support@petalmafrica.com | Phone: +263 77 536 2629</p>
+    </div>
+
+    <hr />
+
+    <div class="customer-info">
+      <p><strong>Customer:</strong> Drilling Resources Zimbabwe Private Ltd</p>
+      <p><strong>Address:</strong> 54 Martin Dr, Msasa Harare</p>
+      <p><strong>VAT:</strong> 10002223</p>
+    </div>
+  </div>
+
+  <div class="invoice-meta">
+    <p><strong>Invoice Dates From:</strong> <span id="invoiceStart"></span> TO: <span id="invoiceEnd">--</span></p>
+    <p><strong>Invoice Number:</strong> #MK2025-012</p>
+  </div>
+
+  <div class="no-print actions">
+    <form id="entryForm">
+    <input type="date" id="customDate" placeholder="Custom Date" />
+      <input type="number" id="lunch" placeholder="Lunch Qty" required />
+      <input type="number" id="supper" placeholder="Supper Qty" required />
+      <button type="submit">Add Entry</button>
+      <button type="button" onclick="clearData()">Clear Data</button>
+      <button type="button" onclick="window.print()">Print</button>
+    </form>
+  </div>
+
+  <table id="invoiceTable">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Lunch</th>
+        <th>Supper</th>
+        <th>Total Qty</th>
+        <th>Total Price ($)</th>
+      </tr>
+    </thead>
+    <tbody id="invoiceBody"></tbody>
+    <tfoot>
+      <tr class="totals-row">
+        <td>Totals</td>
+        <td id="totalLunch">0</td>
+        <td id="totalSupper">0</td>
+        <td id="totalQty">0</td>
+        <td id="totalPrice">$ 0.00</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="bank-details">
+    <h3>Bank Details</h3>
+    <p><strong>Bank Name:</strong> First Capital Bank Zimbabwe</p>
+    <p><strong>Account Name:</strong> PETALM AFRICA SOLUTIONS PRIVATE LIMITED</p>
+    <p><strong>Branch:</strong> Harare Main</p>
+    <p><strong>Account Number:</strong> 14401488542</p>
+  </div>
+
+  <script>
+    const rate = 1.60;
+    const startDate = new Date("2025-06-25");
+    let nextDayIndex = 0;
+
+    const form = document.getElementById('entryForm');
+    const invoiceBody = document.getElementById('invoiceBody');
+    const totalLunch = document.getElementById('totalLunch');
+    const totalSupper = document.getElementById('totalSupper');
+    const totalQty = document.getElementById('totalQty');
+    const totalPrice = document.getElementById('totalPrice');
+    const invoiceEnd = document.getElementById('invoiceEnd');
+    const invoiceStart = document.getElementById('invoiceStart');
+
+    let entries = JSON.parse(localStorage.getItem('invoiceEntries')) || [];
+
+    function formatDate(dateObj) {
+      return dateObj.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    function getNextDate() {
+    let lastDate;
+
+    if (entries.length > 0) {
+        const lastEntry = entries[entries.length - 1];
+        const parts = lastEntry.date.split(' ');
+        const parsedDate = new Date(`${parts[1]} ${parts[0]}, ${parts[2]}`);
+        lastDate = parsedDate;
+    } else {
+        lastDate = new Date(startDate);
+    }
+
+    lastDate.setDate(lastDate.getDate() + 1);
+    return formatDate(lastDate);
+    }
+
+
+    function saveEntries() {
+      localStorage.setItem('invoiceEntries', JSON.stringify(entries));
+    }
+
+    function renderTable() {
+      invoiceBody.innerHTML = '';
+      let lunchSum = 0, supperSum = 0, qtySum = 0, priceSum = 0;
+
+      entries.forEach(entry => {
+        const qty = entry.lunch + entry.supper;
+        const total = (qty * rate).toFixed(2);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${entry.date}</td>
+          <td>${entry.lunch}</td>
+          <td>${entry.supper}</td>
+          <td>${qty}</td>
+          <td>$ ${total}</td>
+        `;
+        invoiceBody.appendChild(tr);
+
+        lunchSum += entry.lunch;
+        supperSum += entry.supper;
+        qtySum += qty;
+        priceSum += qty * rate;
+      });
+
+      totalLunch.textContent = lunchSum;
+      totalSupper.textContent = supperSum;
+      totalQty.textContent = qtySum;
+      totalPrice.textContent = `$ ${priceSum.toFixed(2)}`;
+      if (entries.length > 0) {
+        invoiceStart.textContent = entries[0].date;
+        invoiceEnd.textContent = entries[entries.length - 1].date;
+      }
+    }
+
+    function clearData() {
+      if (confirm("Are you sure you want to clear the invoice?")) {
+        entries = [];
+        localStorage.removeItem('invoiceEntries');
+        renderTable();
+        invoiceStart.textContent = '--';
+        invoiceEnd.textContent = '--';
+      }
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const lunch = parseInt(document.getElementById('lunch').value);
+      const supper = parseInt(document.getElementById('supper').value);
+      const customDateInput = document.getElementById('customDate').value;
+
+      if (isNaN(lunch) || isNaN(supper)) return;
+
+      let date;
+      if (customDateInput) {
+        date = formatDate(new Date(customDateInput));
+      } else {
+        date = getNextDate();
+      }
+
+      entries.push({ date, lunch, supper });
+      saveEntries();
+      renderTable();
+      form.reset();
+    });
+
+    renderTable();
+  </script>
+
+</body>
+</html>
+let items = ["New York", "San Francisco", "Tokyo", "London", "Paris"];
+  let handleClick = (event: MouseEvent) => console.log(event);
+  let [selectedIndex, setSelectedIndex] = useState(-1);let items = ["New York", "San Francisco", "Tokyo", "London", "Paris"];
+  let handleClick = (event: MouseEvent) => console.log(event);
+  let [selectedIndex, setSelectedIndex] = useState(-1);
